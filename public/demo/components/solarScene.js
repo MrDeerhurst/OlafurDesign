@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { MODE_TINT_CONFIG } from "./spaceWeatherData.js";
 import { createGlowSprite } from "./textures.js";
-import { createSceneEnvironment } from "./sceneItems/sceneSetup.js";
+import {
+  createSceneEnvironment,
+  getResponsiveViewOffsets,
+} from "./sceneItems/sceneSetup.js";
 import { createCelestialBodies } from "./sceneItems/celestialBodies.js";
 import { createScreenOverlays } from "./sceneItems/screenOverlays.js";
 import { createOrbitParticles } from "./particles/orbitParticles.js";
@@ -111,6 +114,29 @@ export function createSolarScene({
     earthTintShell.setOptions(tintCfg);
   }
 
+  const adjustedTarget = new THREE.Vector3();
+  const adjustedCamPos = new THREE.Vector3();
+
+  function applyResponsiveViewOffset(target, camPos) {
+    const viewW = container?.clientWidth || window.innerWidth;
+    const viewH = container?.clientHeight || window.innerHeight;
+    const { targetYOffset, camZOffset } = getResponsiveViewOffsets(
+      viewW,
+      viewH,
+    );
+
+    adjustedTarget.copy(target);
+    adjustedTarget.y += targetYOffset;
+
+    if (camPos) {
+      adjustedCamPos.copy(camPos);
+      adjustedCamPos.z += camZOffset;
+      return { target: adjustedTarget, camPos: adjustedCamPos };
+    }
+
+    return { target: adjustedTarget, camPos: null };
+  }
+
   const clock = new THREE.Clock();
 
   let walkthroughCamPos = null;
@@ -149,8 +175,10 @@ export function createSolarScene({
       flareEffect.update(dt);
       cmeEffect.update(dt);
 
-      const desiredTarget = walkthroughTarget || getDesiredTarget();
-      const desiredCamPos = walkthroughCamPos || getDesiredCamPos();
+      const rawTarget = walkthroughTarget || getDesiredTarget();
+      const rawCamPos = walkthroughCamPos || getDesiredCamPos();
+      const { target: desiredTarget, camPos: desiredCamPos } =
+        applyResponsiveViewOffset(rawTarget, rawCamPos);
 
       controls.target.lerp(desiredTarget, 5 * dt);
       if (desiredCamPos) {
@@ -158,7 +186,8 @@ export function createSolarScene({
         if (
           !walkthroughCamPos &&
           camera.position.distanceTo(desiredCamPos) < 0.05 &&
-          controls.target.distanceTo(desiredTarget) < 0.02
+          controls.target.distanceTo(desiredTarget) < 0.02 &&
+          typeof onCamSettled === "function"
         ) {
           onCamSettled();
         }

@@ -2,6 +2,55 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { DEFAULT_CAM_POS, DEFAULT_TARGET } from "../spaceWeatherData.js";
 
+export function getResponsiveViewOffsets(
+  width = window.innerWidth,
+  height = window.innerHeight,
+) {
+  const safeW = Math.max(width || 0, 1);
+  const safeH = Math.max(height || 0, 1);
+  const isPortrait = safeH >= safeW;
+  const minDim = Math.min(safeW, safeH);
+  const maxDim = Math.max(safeW, safeH);
+
+  const isPhone = minDim < 640;
+  const isTablet = !isPhone && maxDim <= 1280;
+
+  if (isPhone && isPortrait) {
+    return {
+      profile: "phone-portrait",
+      targetYOffset: -1.6,
+      camZOffset: 3.2,
+    };
+  }
+  if (isPhone && !isPortrait) {
+    return {
+      profile: "phone-landscape",
+      targetYOffset: -0.7,
+      camZOffset: 1.5,
+    };
+  }
+  if (isTablet && isPortrait) {
+    return {
+      profile: "tablet-portrait",
+      targetYOffset: -1.15,
+      camZOffset: 2.2,
+    };
+  }
+  if (isTablet && !isPortrait) {
+    return {
+      profile: "tablet-landscape",
+      targetYOffset: -0.4,
+      camZOffset: 0.9,
+    };
+  }
+
+  return {
+    profile: "desktop",
+    targetYOffset: 0,
+    camZOffset: 0,
+  };
+}
+
 export function createSceneEnvironment({
   container,
   initialWidth,
@@ -54,12 +103,22 @@ export function createSceneEnvironment({
     0.1,
     10000,
   );
-  camera.position.copy(DEFAULT_CAM_POS);
+
+  const { targetYOffset, camZOffset } = getResponsiveViewOffsets(
+    initialWidth || window.innerWidth,
+    initialHeight || window.innerHeight,
+  );
+  const initialCamPos = DEFAULT_CAM_POS.clone();
+  const initialTarget = DEFAULT_TARGET.clone();
+  initialTarget.y += targetYOffset;
+  initialCamPos.z += camZOffset;
+
+  camera.position.copy(initialCamPos);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
-  controls.target.copy(DEFAULT_TARGET);
+  controls.target.copy(initialTarget);
   controls.minDistance = 2.6;
   controls.maxDistance = 20;
   controls.maxPolarAngle = Math.PI / 2 - 0.03;

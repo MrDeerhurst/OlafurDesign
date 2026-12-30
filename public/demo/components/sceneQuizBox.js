@@ -148,6 +148,15 @@ export class SceneQuizBox {
         },
       },
     });
+    function scrollToBottom() {
+      if (!containerEl) return;
+      requestAnimationFrame(() => {
+        containerEl.scrollTo({
+          top: containerEl.scrollHeight,
+          behavior: "smooth",
+        });
+      });
+    }
 
     const rightBadgeMarkup = metaRightText
       ? `<span class="scene-quiz-score">${escapeHTML(metaRightText)}</span>`

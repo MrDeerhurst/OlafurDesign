@@ -275,6 +275,15 @@ export function createUIController({
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   }
 
+  function handleViewportChange() {
+    const isDesktopViewport =
+      window.innerWidth > 1280 ||
+      (window.innerWidth > 1180 && window.innerHeight > window.innerWidth);
+    if (isDesktopViewport && isMobileMenuOpen) {
+      setMobileMenuOpen(false);
+    }
+  }
+
   function bindEvents() {
     if (toggleLabelsBtn) {
       toggleLabelsBtn.addEventListener("click", () => {
@@ -296,11 +305,8 @@ export function createUIController({
       }
     });
 
-    window.addEventListener("resize", () => {
-      if (window.innerWidth >= 640 && isMobileMenuOpen) {
-        setMobileMenuOpen(false);
-      }
-    });
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("orientationchange", handleViewportChange);
 
     modeButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
